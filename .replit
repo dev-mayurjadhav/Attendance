@@ -10,7 +10,7 @@ channel = "stable-23_05"
 language = "python3"
 
 [deployment]
-run = ["python3", "main.py"]
+run = ["sh", "-c", "python -m http.server 8080"]
 deploymentTarget = "cloudrun"
 
 [workflows]
@@ -24,3 +24,7 @@ mode = "sequential"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "python -m http.server 5000"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
