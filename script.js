@@ -138,6 +138,9 @@ class AttendanceSystem {
             this.qrInfo.textContent = `QR Code for ${className} on ${classDate} at ${classTime}`;
             this.qrCodeContainer.classList.add('show');
 
+            // Save class to database
+            this.apiRequest('/class', 'POST', this.currentClass);
+
             // Initialize attendance for this class
             if (!this.attendanceData[this.currentClass.id]) {
                 this.attendanceData[this.currentClass.id] = {
@@ -192,16 +195,6 @@ class AttendanceSystem {
         }
 
         this.attendanceList.classList.add('show');
-
-        // Add export button for current class
-        if (!document.getElementById('exportCurrentClass')) {
-            const exportBtn = document.createElement('button');
-            exportBtn.id = 'exportCurrentClass';
-            exportBtn.className = 'btn secondary';
-            exportBtn.textContent = 'Export Class Attendance';
-            exportBtn.onclick = () => this.exportAttendanceCSV(this.currentClass.id);
-            this.attendanceList.appendChild(exportBtn);
-        }
     }
 
     async startScanning() {
@@ -309,34 +302,10 @@ class AttendanceSystem {
                 // Get location for attendance verification
                 this.getCurrentLocation().then(location => {
                     // Mark attendance with location
-                    this.attendanceData[classInfo.id].students.push({
-                        name: studentName,
-                        id: studentId,
-                        timestamp: Date.now(),
-                        location: location,
-                        userAgent: navigator.userAgent.substring(0, 100) // Device info
-                    });
-
-                    this.saveAttendanceData();
-                    this.showScanResult(
-                        `Attendance marked successfully for ${classInfo.name}!`, 
-                        'success'
-                    );
+                    this.markAttendanceAPI(studentId, classInfo.id, location);
                 }).catch(() => {
                     // Mark attendance without location if permission denied
-                    this.attendanceData[classInfo.id].students.push({
-                        name: studentName,
-                        id: studentId,
-                        timestamp: Date.now(),
-                        location: null,
-                        userAgent: navigator.userAgent.substring(0, 100)
-                    });
-
-                    this.saveAttendanceData();
-                    this.showScanResult(
-                        `Attendance marked successfully for ${classInfo.name}!`, 
-                        'success'
-                    );
+                    this.markAttendanceAPI(studentId, classInfo.id, null);
                 });
             }
 
@@ -358,7 +327,52 @@ class AttendanceSystem {
         }, 5000);
     }
 
+    async markAttendanceAPI(studentId, classId, location) {
+        const data = {
+            student_id: studentId,
+            class_id: classId,
+            location: location,
+            user_agent: navigator.userAgent.substring(0, 100)
+        };
+
+        const result = await this.apiRequest('/attendance', 'POST', data);
+        
+        if (result.success) {
+            this.showScanResult('Attendance marked successfully!', 'success');
+            // Update local data for immediate UI update
+            if (!this.attendanceData[classId]) {
+                this.attendanceData[classId] = { students: [] };
+            }
+            this.attendanceData[classId].students.push({
+                name: this.studentDatabase[studentId],
+                id: studentId,
+                timestamp: Date.now()
+            });
+        } else if (result.error === 'Already marked') {
+            this.showScanResult('You have already marked attendance for this class!', 'error');
+        } else {
+            this.showScanResult('Failed to mark attendance. Please try again.', 'error');
+        }
+    }
+
+    async loadClassAttendance(classId) {
+        const result = await this.apiRequest(`/attendance/class/${classId}`);
+        if (result.success) {
+            return result.data;
+        }
+        return [];
+    }
+
+    async loadStudentAttendance(studentId) {
+        const result = await this.apiRequest(`/attendance/student/${studentId}`);
+        if (result.success) {
+            return result.data;
+        }
+        return [];
+    }
+
     saveAttendanceData() {
+        // Keep for backward compatibility, but main data is now in database
         localStorage.setItem('attendanceData', JSON.stringify(this.attendanceData));
     }
 
@@ -569,6 +583,28 @@ class AttendanceSystem {
         historyTableContainer.innerHTML = tableHTML;
     }
 
+    // API helper methods
+    async apiRequest(endpoint, method = 'GET', data = null) {
+        try {
+            const options = {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            };
+
+            if (data) {
+                options.body = JSON.stringify(data);
+            }
+
+            const response = await fetch(`/api${endpoint}`, options);
+            return await response.json();
+        } catch (error) {
+            console.error('API request failed:', error);
+            return { error: 'API request failed' };
+        }
+    }
+
     // Function to get current location
     getCurrentLocation() {
         return new Promise((resolve, reject) => {
@@ -582,8 +618,7 @@ class AttendanceSystem {
                 (position) => {
                     const location = {
                         latitude: position.coords.latitude,
-                        longitude: position.coords.longitude,
-                        accuracy: position.coords.accuracy // in meters
+                        longitude: position.coords.longitude
                     };
                     resolve(location);
                 },
@@ -593,38 +628,6 @@ class AttendanceSystem {
                 }
             );
         });
-    }
-
-    // Function to export attendance data to CSV
-    exportAttendanceCSV(classId) {
-        const classData = this.attendanceData[classId];
-        if (!classData) {
-            alert('No data found for this class.');
-            return;
-        }
-
-        let csvContent = "data:text/csv;charset=utf-8,";
-        // CSV Header
-        csvContent += "Student Name,Student ID,Timestamp,Latitude,Longitude,Accuracy,User Agent\r\n";
-
-        classData.students.forEach(student => {
-            const timestamp = new Date(student.timestamp).toLocaleString();
-            const latitude = student.location ? student.location.latitude : 'N/A';
-            const longitude = student.location ? student.location.longitude : 'N/A';
-            const accuracy = student.location ? student.location.accuracy : 'N/A';
-            const userAgent = student.userAgent || 'N/A';
-
-            csvContent += `"${student.name}","${student.id}","${timestamp}","${latitude}","${longitude}","${accuracy}","${userAgent}"\r\n`;
-        });
-
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `attendance_${classData.classInfo.name}_${classData.classInfo.date}.csv`);
-        document.body.appendChild(link); // Required for Firefox
-
-        link.click();
-        document.body.removeChild(link); // Clean up
     }
 }
 
