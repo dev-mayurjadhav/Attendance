@@ -59,6 +59,11 @@
             
             <div class="scanner-section">
                 <button id="startScanBtn" class="btn primary">Start QR Scanner</button>
+                <div class="scan-options">
+                    <p style="margin: 15px 0; color: #666; text-align: center;">Or</p>
+                    <label for="qrImageInput" class="btn secondary">Select QR Image from Files</label>
+                    <input type="file" id="qrImageInput" accept="image/*" style="display: none;">
+                </div>
                 <video id="video" autoplay></video>
                 <canvas id="canvas" style="display: none;"></canvas>
             </div>

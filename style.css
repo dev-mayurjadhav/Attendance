@@ -250,6 +250,30 @@ header h1 {
     box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
 }
 
+.btn.secondary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 25px;
+    cursor: pointer;
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn.secondary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+.scan-options {
+    text-align: center;
+    margin: 20px 0;
+}
+
 .interface {
     padding: 40px;
     display: none;

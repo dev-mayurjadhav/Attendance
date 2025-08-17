@@ -35,6 +35,7 @@ class AttendanceSystem {
         this.studentNameInput = document.getElementById('studentName');
         this.studentIdInput = document.getElementById('studentId');
         this.startScanBtn = document.getElementById('startScanBtn');
+        this.qrImageInput = document.getElementById('qrImageInput');
         this.video = document.getElementById('video');
         this.canvas = document.getElementById('canvas');
         this.scanResult = document.getElementById('scanResult');
@@ -48,6 +49,7 @@ class AttendanceSystem {
         this.studentBtn.addEventListener('click', () => this.switchInterface('student'));
         this.generateQRBtn.addEventListener('click', () => this.generateQRCode());
         this.startScanBtn.addEventListener('click', () => this.startScanning());
+        this.qrImageInput.addEventListener('change', (e) => this.handleImageUpload(e));
         
         // Update dashboard when student ID changes
         this.studentIdInput.addEventListener('input', () => this.updateStudentDashboard());
@@ -308,6 +310,62 @@ class AttendanceSystem {
 
     saveAttendanceData() {
         localStorage.setItem('attendanceData', JSON.stringify(this.attendanceData));
+    }
+
+    handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const studentName = this.studentNameInput.value.trim();
+        const studentId = this.studentIdInput.value.trim();
+
+        if (!studentName || !studentId) {
+            alert('Please enter your name and student ID');
+            return;
+        }
+
+        // Check if it's an image file
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image file');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            this.scanQRFromImage(e.target.result);
+        };
+        reader.readAsDataURL(file);
+
+        // Clear the file input
+        event.target.value = '';
+    }
+
+    scanQRFromImage(imageSrc) {
+        const img = new Image();
+        img.onload = () => {
+            // Set canvas dimensions to match image
+            this.canvas.width = img.width;
+            this.canvas.height = img.height;
+            
+            // Draw image to canvas
+            this.context.drawImage(img, 0, 0);
+            
+            // Get image data and scan for QR code
+            const imageData = this.context.getImageData(0, 0, this.canvas.width, this.canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code) {
+                this.handleQRCodeDetected(code.data);
+            } else {
+                this.showScanResult('No QR code found in the selected image. Please try another image.', 'error');
+            }
+        };
+        
+        img.onerror = () => {
+            this.showScanResult('Failed to load the selected image. Please try another image.', 'error');
+        };
+        
+        img.src = imageSrc;
     }
 
     updateStudentDashboard() {
