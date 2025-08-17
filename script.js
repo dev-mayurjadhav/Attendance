@@ -95,25 +95,34 @@ class AttendanceSystem {
         // Clear previous QR code
         this.qrCode.innerHTML = '';
 
-        // Generate QR code using qrcode-generator library
+        // Generate QR code using QR Server API
         try {
-            const qr = qrcode(4, 'M'); // type 4, error correction level M
-            qr.addData(qrData);
-            qr.make();
+            // Create QR code image using a reliable online QR code API
+            const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=256x256&data=${encodeURIComponent(qrData)}`;
             
-            // Create QR code as image
-            const qrCodeHtml = qr.createImgTag(4, 8); // cell size 4, margin 8
-            this.qrCode.innerHTML = qrCodeHtml;
+            // Create image element
+            const img = document.createElement('img');
+            img.src = qrCodeUrl;
+            img.alt = 'QR Code';
+            img.style.border = '2px solid #333';
+            img.style.borderRadius = '8px';
+            img.style.maxWidth = '256px';
+            img.style.height = 'auto';
+            img.style.display = 'block';
+            img.style.margin = '0 auto';
             
-            // Style the QR code image
-            const img = this.qrCode.querySelector('img');
-            if (img) {
-                img.style.border = '2px solid #333';
-                img.style.borderRadius = '8px';
-                img.style.maxWidth = '256px';
-                img.style.height = 'auto';
-            }
+            // Add loading state
+            img.onload = () => {
+                console.log('QR Code loaded successfully');
+            };
             
+            img.onerror = () => {
+                console.error('Failed to load QR code');
+                this.qrCode.innerHTML = '<div style="padding: 20px; text-align: center; border: 2px dashed #ccc;">Failed to generate QR code. Please try again.</div>';
+                return;
+            };
+            
+            this.qrCode.appendChild(img);
             this.qrInfo.textContent = `QR Code for ${className} on ${classDate} at ${classTime}`;
             this.qrCodeContainer.classList.add('show');
 

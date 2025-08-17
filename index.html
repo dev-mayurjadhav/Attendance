@@ -69,20 +69,7 @@
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-    <script>
-        // Fallback QR code generation if the library doesn't load
-        if (typeof qrcode === 'undefined') {
-            window.qrcode = function(typeNumber, errorCorrectionLevel) {
-                return {
-                    addData: function() {},
-                    make: function() {},
-                    createImgTag: function() { return '<div>QR Code library failed to load</div>'; }
-                };
-            };
-        }
-    </script>
     <script src="script.js"></script>
 </body>
 </html>
