@@ -95,15 +95,25 @@ class AttendanceSystem {
         // Clear previous QR code
         this.qrCode.innerHTML = '';
 
-        // Generate QR code
-        QRCode.toCanvas(qrData, { width: 256, margin: 2 }, (error, canvas) => {
-            if (error) {
-                console.error(error);
-                alert('Error generating QR code');
-                return;
+        // Generate QR code using qrcode-generator library
+        try {
+            const qr = qrcode(4, 'M'); // type 4, error correction level M
+            qr.addData(qrData);
+            qr.make();
+            
+            // Create QR code as image
+            const qrCodeHtml = qr.createImgTag(4, 8); // cell size 4, margin 8
+            this.qrCode.innerHTML = qrCodeHtml;
+            
+            // Style the QR code image
+            const img = this.qrCode.querySelector('img');
+            if (img) {
+                img.style.border = '2px solid #333';
+                img.style.borderRadius = '8px';
+                img.style.maxWidth = '256px';
+                img.style.height = 'auto';
             }
-
-            this.qrCode.appendChild(canvas);
+            
             this.qrInfo.textContent = `QR Code for ${className} on ${classDate} at ${classTime}`;
             this.qrCodeContainer.classList.add('show');
 
@@ -117,7 +127,11 @@ class AttendanceSystem {
             }
 
             this.updateAttendanceDisplay();
-        });
+            
+        } catch (error) {
+            console.error('Error generating QR code:', error);
+            alert('Error generating QR code. Please try again.');
+        }
     }
 
     updateAttendanceDisplay() {
