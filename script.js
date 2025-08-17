@@ -48,6 +48,9 @@ class AttendanceSystem {
         this.studentBtn.addEventListener('click', () => this.switchInterface('student'));
         this.generateQRBtn.addEventListener('click', () => this.generateQRCode());
         this.startScanBtn.addEventListener('click', () => this.startScanning());
+        
+        // Update dashboard when student ID changes
+        this.studentIdInput.addEventListener('input', () => this.updateStudentDashboard());
     }
 
     setCurrentDate() {
@@ -70,6 +73,7 @@ class AttendanceSystem {
             this.teacherBtn.classList.remove('active');
             this.studentInterface.classList.add('active');
             this.teacherInterface.classList.remove('active');
+            this.updateStudentDashboard();
         }
     }
 
@@ -304,6 +308,120 @@ class AttendanceSystem {
 
     saveAttendanceData() {
         localStorage.setItem('attendanceData', JSON.stringify(this.attendanceData));
+    }
+
+    updateStudentDashboard() {
+        const studentId = this.studentIdInput.value.trim();
+        
+        if (!studentId) {
+            // Hide dashboard if no student ID
+            const dashboard = document.getElementById('studentDashboard');
+            if (dashboard) dashboard.style.display = 'none';
+            return;
+        }
+
+        // Show dashboard
+        const dashboard = document.getElementById('studentDashboard');
+        if (dashboard) dashboard.style.display = 'block';
+
+        // Calculate attendance statistics
+        let totalClasses = 0;
+        let attendedClasses = 0;
+        const attendanceHistory = [];
+
+        // Go through all classes
+        Object.values(this.attendanceData).forEach(classData => {
+            totalClasses++;
+            
+            // Check if this student attended this class
+            const studentAttendance = classData.students.find(student => student.id === studentId);
+            
+            if (studentAttendance) {
+                attendedClasses++;
+                attendanceHistory.push({
+                    className: classData.classInfo.name,
+                    date: classData.classInfo.date,
+                    time: classData.classInfo.time,
+                    timestamp: studentAttendance.timestamp,
+                    status: 'Present'
+                });
+            } else {
+                // Only show as absent if the class has any attendance records (meaning it happened)
+                if (classData.students.length > 0) {
+                    attendanceHistory.push({
+                        className: classData.classInfo.name,
+                        date: classData.classInfo.date,
+                        time: classData.classInfo.time,
+                        timestamp: null,
+                        status: 'Absent'
+                    });
+                }
+            }
+        });
+
+        // Update statistics
+        const attendanceRate = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 0;
+        
+        document.getElementById('totalClasses').textContent = totalClasses;
+        document.getElementById('classesAttended').textContent = attendedClasses;
+        document.getElementById('attendanceRate').textContent = attendanceRate + '%';
+
+        // Color code attendance rate
+        const rateElement = document.getElementById('attendanceRate');
+        if (attendanceRate >= 75) {
+            rateElement.style.color = '#28a745';
+        } else if (attendanceRate >= 50) {
+            rateElement.style.color = '#ffc107';
+        } else {
+            rateElement.style.color = '#dc3545';
+        }
+
+        // Update attendance history table
+        this.updateAttendanceHistoryTable(attendanceHistory);
+    }
+
+    updateAttendanceHistoryTable(attendanceHistory) {
+        const historyTableContainer = document.getElementById('attendanceHistoryTable');
+        
+        if (attendanceHistory.length === 0) {
+            historyTableContainer.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">No attendance records found.</p>';
+            return;
+        }
+
+        // Sort by date (most recent first)
+        attendanceHistory.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        let tableHTML = `
+            <table class="attendance-history-table">
+                <thead>
+                    <tr>
+                        <th>Class Name</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Marked At</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        attendanceHistory.forEach(record => {
+            const statusClass = record.status === 'Present' ? 'status-present' : 'status-absent';
+            const markedTime = record.timestamp ? new Date(record.timestamp).toLocaleTimeString() : '-';
+            
+            tableHTML += `
+                <tr>
+                    <td><strong>${record.className}</strong></td>
+                    <td>${new Date(record.date).toLocaleDateString()}</td>
+                    <td>${record.time}</td>
+                    <td><span class="status-badge ${statusClass}">${record.status}</span></td>
+                    <td>${markedTime}</td>
+                </tr>
+            `;
+        });
+
+        tableHTML += '</tbody></table>';
+        historyTableContainer.innerHTML = tableHTML;
     }
 }
 
