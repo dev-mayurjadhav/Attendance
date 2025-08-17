@@ -8,6 +8,13 @@ class AttendanceSystem {
         this.context = null;
         this.scanning = false;
         
+        // Student database
+        this.studentDatabase = {
+            '1234': 'Mayur',
+            '1243': 'Pratik',
+            '1122': 'Aadi'
+        };
+        
         this.initializeElements();
         this.bindEvents();
         this.setCurrentDate();
@@ -197,6 +204,13 @@ class AttendanceSystem {
             return;
         }
 
+        // Validate student credentials
+        const validation = this.validateStudent(studentName, studentId);
+        if (!validation.valid) {
+            alert(validation.message);
+            return;
+        }
+
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ 
                 video: { facingMode: 'environment' } 
@@ -260,6 +274,13 @@ class AttendanceSystem {
                 throw new Error('Invalid QR code format');
             }
 
+            // Validate student credentials again before marking attendance
+            const validation = this.validateStudent(studentName, studentId);
+            if (!validation.valid) {
+                this.showScanResult(validation.message, 'error');
+                return;
+            }
+
             // Initialize attendance data for this class if it doesn't exist
             if (!this.attendanceData[classInfo.id]) {
                 this.attendanceData[classInfo.id] = {
@@ -312,6 +333,30 @@ class AttendanceSystem {
         localStorage.setItem('attendanceData', JSON.stringify(this.attendanceData));
     }
 
+    validateStudent(studentName, studentId) {
+        // Check if student ID exists in database
+        if (!this.studentDatabase[studentId]) {
+            return {
+                valid: false,
+                message: 'Student ID not found in database. Please contact your teacher.'
+            };
+        }
+
+        // Check if name matches the ID
+        const registeredName = this.studentDatabase[studentId];
+        if (registeredName.toLowerCase() !== studentName.toLowerCase()) {
+            return {
+                valid: false,
+                message: `Name mismatch. Expected "${registeredName}" for ID ${studentId}.`
+            };
+        }
+
+        return {
+            valid: true,
+            message: 'Student validated successfully.'
+        };
+    }
+
     handleImageUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -321,6 +366,14 @@ class AttendanceSystem {
 
         if (!studentName || !studentId) {
             alert('Please enter your name and student ID');
+            return;
+        }
+
+        // Validate student credentials
+        const validation = this.validateStudent(studentName, studentId);
+        if (!validation.valid) {
+            alert(validation.message);
+            event.target.value = ''; // Clear file input
             return;
         }
 
