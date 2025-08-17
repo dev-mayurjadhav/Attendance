@@ -313,16 +313,21 @@ class AttendanceSystem {
     updateStudentDashboard() {
         const studentId = this.studentIdInput.value.trim();
         
-        if (!studentId) {
-            // Hide dashboard if no student ID
-            const dashboard = document.getElementById('studentDashboard');
-            if (dashboard) dashboard.style.display = 'none';
-            return;
+        // Always show dashboard
+        const dashboard = document.getElementById('studentDashboard');
+        if (dashboard) {
+            dashboard.style.display = 'block';
+            console.log('Dashboard shown for student ID:', studentId);
         }
 
-        // Show dashboard
-        const dashboard = document.getElementById('studentDashboard');
-        if (dashboard) dashboard.style.display = 'block';
+        if (!studentId) {
+            // Show empty state but keep dashboard visible
+            document.getElementById('totalClasses').textContent = '0';
+            document.getElementById('classesAttended').textContent = '0';
+            document.getElementById('attendanceRate').textContent = '0%';
+            document.getElementById('attendanceHistoryTable').innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">Enter your Student ID to view attendance records.</p>';
+            return;
+        }
 
         // Calculate attendance statistics
         let totalClasses = 0;
